@@ -48,5 +48,9 @@ COPY --chown=circleci:circleci --from=build /usr/local/cargo/bin/coveralls /home
 USER circleci
 WORKDIR /home/circleci
 
-RUN rustup toolchain install nightly
-RUN rustup component add --toolchain nightly-x86_64-unknown-linux-gnu rustfmt
+# The coverage script relies on the gcov instrumentation of nightly (-Zprofile), removed from nightly at the end
+# of 2024: pin the nightly of the release date of this Rust version, and expose it as the `nightly` toolchain
+# so that `cargo +nightly` keeps working.
+ARG RUST_NIGHTLY=nightly-2024-07-25
+RUN rustup toolchain install $RUST_NIGHTLY --component rustfmt \
+    && ln -s $RUST_NIGHTLY-x86_64-unknown-linux-gnu $RUSTUP_HOME/toolchains/nightly-x86_64-unknown-linux-gnu
