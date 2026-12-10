@@ -89,6 +89,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # Docker Build Cloud runs at most 4 concurrent builds for this account:
+      # any build beyond that fails with "concurrent build limit of 4 reached".
+      max-parallel: 4
       matrix:
         version: ${{ fromJSON(needs.detect.outputs.matrix) }}
     steps:
