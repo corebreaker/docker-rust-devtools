@@ -49,6 +49,7 @@ grcov ./target/profile \
   --excl-line 'unreachable!' \
   --excl-start '// no-coverage:start' \
   --excl-stop '// no-coverage:stop' \
+  --keep-only 'src/*' \
   --keep-only '*/src/*' \
   $GRCOV_ARGS \
   --ignore '*/.cargo/*' \
