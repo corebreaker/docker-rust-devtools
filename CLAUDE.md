@@ -43,6 +43,9 @@ docker build -t rust-devtools-circleci:rust-1.100.1 ci/circleci/rust-1.100.1
   without a previous release, everything is rebuilt. Changing a file outside those folders triggers no rebuild.
 - Pushed tag: `<DOCKER_USER>/rust-devtools-circleci:rust-<version>-<release_tag>`,
   built with Docker Build Cloud (`corebreaker/main`), for `linux/amd64` only.
+- Docker Build Cloud accepts at most 4 concurrent builds for this account, hence `max-parallel: 4` on the matrix:
+  without it, a release rebuilding more than 4 images fails with "concurrent build limit of 4 reached".
+  To retry the failed images of a release, re-run its failed jobs (`gh run rerun <run id> --failed`).
 
 ## Dockerfile architecture
 
