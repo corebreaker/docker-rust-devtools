@@ -6,8 +6,8 @@ RUN cargo install --locked --version 0.1.5 coveralls
 # ---------------------------------------------------------------------------------------------------------------------
 FROM rust:1.79.0-bookworm
 
-# Recrée l'environnement « circleci » fourni par les images cimg/rust (utilisateur circleci + sudo,
-# boîte à outils, PATH) sur la base Rust officielle, qui n'embarque pas les outils conteneur vulnérables.
+# Recreate the "circleci" environment provided by the cimg/rust images (circleci user + sudo, toolbox, PATH)
+# on top of the official Rust base image, which does not ship the vulnerable container tools.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         sudo \
@@ -24,8 +24,8 @@ RUN apt-get update \
     && groupadd -g 1000 coveralls \
     && usermod -aG coveralls circleci
 
-# Déplace la toolchain Rust dans le home de circleci (comme cimg : ~/.cargo et ~/.rustup) pour que
-# le cache CircleCI de ~/.cargo et l'installation de toolchains par circleci continuent de fonctionner.
+# Move the Rust toolchain into the circleci home (like cimg: ~/.cargo and ~/.rustup), so that the CircleCI cache
+# of ~/.cargo and toolchain installation by the circleci user keep working.
 RUN mv /usr/local/rustup /home/circleci/.rustup \
     && mv /usr/local/cargo /home/circleci/.cargo \
     && chown -R circleci:circleci /home/circleci/.rustup /home/circleci/.cargo
@@ -35,8 +35,8 @@ ENV RUSTUP_HOME=/home/circleci/.rustup \
     RUST_VERSION=1.79.0 \
     PATH=/home/circleci/.cargo/bin:/home/circleci/bin:/home/circleci/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-# Debian réinitialise le PATH dans les shells de login (contrairement à Ubuntu/cimg) : on réinjecte les
-# chemins de la boîte à outils via /etc/profile.d pour que cargo/rustc/grcov soient trouvés dans tous les shells.
+# Debian resets the PATH in login shells (unlike Ubuntu/cimg): re-export the toolbox paths through /etc/profile.d,
+# so that cargo, rustc and grcov are found in every shell.
 RUN printf '%s\n' 'export PATH="/home/circleci/.cargo/bin:/home/circleci/bin:/home/circleci/.local/bin:$PATH"' \
         > /etc/profile.d/50-rust-devtools.sh \
     && chmod 0644 /etc/profile.d/50-rust-devtools.sh
