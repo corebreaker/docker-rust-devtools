@@ -1,17 +1,17 @@
 name: Publish Docker images on release
 
-# Déclenché à la publication d'une release GitHub. Le tag de la release
-# (ex: v0.3.16) fait partie du nom des images poussées sur DockerHub :
-#   <DOCKER_USER>/rust-devtools-circleci:rust-<version>-<tag_release>
+# Triggered when a GitHub release is published. The release tag
+# (e.g. v0.3.16) is part of the name of the images pushed to Docker Hub:
+#   <DOCKER_USER>/rust-devtools-circleci:rust-<version>-<release_tag>
 #
-# Seules les versions Rust dont le dossier ci/circleci/rust-*/ a changé depuis
-# la release précédente sont (re)construites. S'il n'existe pas de release
-# précédente, toutes les versions sont construites.
+# Only the Rust versions whose ci/circleci/rust-*/ folder changed since
+# the previous release are (re)built. If there is no previous release,
+# all versions are built.
 on:
   release:
     types: [published]
 
-# Nom du dépôt DockerHub (le namespace est fourni par la variable DOCKER_USER).
+# Docker Hub repository name (the namespace comes from the DOCKER_USER variable).
 env:
   IMAGE: rust-devtools-circleci
 
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   # ------------------------------------------------------------------------
-  # Détermine la liste des versions Rust à (re)construire pour cette release.
+  # Determine the list of Rust versions to (re)build for this release.
   # ------------------------------------------------------------------------
   detect:
     runs-on: ubuntu-latest
@@ -28,26 +28,26 @@ jobs:
       matrix: ${{ steps.detect.outputs.matrix }}
       any: ${{ steps.detect.outputs.any }}
     steps:
-      - name: Checkout (historique complet pour comparer les tags)
+      - name: Checkout (full history to compare tags)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Sélectionner les versions modifiées depuis la release précédente
+      - name: Select the versions changed since the previous release
         id: detect
         env:
           CURRENT_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
 
-          # Tag de la release précédente : tag annoté/léger le plus récent
-          # accessible depuis le parent du commit taggé. Vide si introuvable.
+          # Previous release tag: the most recent annotated/lightweight tag
+          # reachable from the parent of the tagged commit. Empty if not found.
           PREV_TAG="$(git describe --tags --abbrev=0 "${CURRENT_TAG}^" 2>/dev/null || true)"
 
           if [ -z "$PREV_TAG" ]; then
-            echo "Aucune release précédente détectée -> build de toutes les versions."
+            echo "No previous release found -> building all versions."
           else
-            echo "Comparaison ${PREV_TAG}..${CURRENT_TAG}"
+            echo "Comparing ${PREV_TAG}..${CURRENT_TAG}"
           fi
 
           versions=()
@@ -62,26 +62,26 @@ jobs:
             fi
 
             if [ "$changed" -eq 1 ]; then
-              echo "  + rust-$ver : à construire"
+              echo "  + rust-$ver : to build"
               versions+=("$ver")
             else
-              echo "  - rust-$ver : inchangé, ignoré"
+              echo "  - rust-$ver : unchanged, skipped"
             fi
           done
 
           if [ "${#versions[@]}" -eq 0 ]; then
-            echo "Aucune image à construire pour cette release."
+            echo "No image to build for this release."
             echo "matrix=[]" >> "$GITHUB_OUTPUT"
             echo "any=false" >> "$GITHUB_OUTPUT"
           else
             matrix="$(printf '%s\n' "${versions[@]}" | jq -R . | jq -s -c .)"
-            echo "Matrice : $matrix"
+            echo "Matrix: $matrix"
             echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
             echo "any=true" >> "$GITHUB_OUTPUT"
           fi
 
   # ------------------------------------------------------------------------
-  # Construit et pousse chaque image sélectionnée via Docker Build Cloud.
+  # Build and push each selected image through Docker Build Cloud.
   # ------------------------------------------------------------------------
   docker:
     needs: detect
