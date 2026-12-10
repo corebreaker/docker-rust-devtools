@@ -29,7 +29,7 @@ jobs:
       any: ${{ steps.detect.outputs.any }}
     steps:
       - name: Checkout (full history to compare tags)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -96,22 +96,26 @@ jobs:
         version: ${{ fromJSON(needs.detect.outputs.matrix) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ vars.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PAT }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
         with:
           driver: cloud
           endpoint: "corebreaker/main"
 
       - name: Build and push rust-${{ matrix.version }}
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
+        env:
+          # The build record of Docker Build Cloud builds cannot be exported ("no record found for ref"),
+          # so the build summary cannot be generated: disable it rather than getting a warning on every job.
+          DOCKER_BUILD_SUMMARY: false
         with:
           context: ci/circleci/rust-${{ matrix.version }}
           file: ci/circleci/rust-${{ matrix.version }}/Dockerfile
