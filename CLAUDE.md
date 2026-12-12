@@ -76,7 +76,14 @@ Constraints:
 - **1.96 and later**: native LLVM coverage (`-Cinstrument-coverage`, `.profraw` files in `target/profile/`),
   stable toolchain and the `llvm-tools` component; no more `get_crate_name.py`.
   Options: `-p <prefix>`, `-f <features>` or `-a` (all features), `-w` (`--all-targets`),
-  and `-i <glob>`, repeatable, to ignore files. `COVERALLS_REPO_TOKEN` must be set.
+  and `-i <glob>`, repeatable, to ignore files.
+
+In both generations, the report carries no token.
+`COVERALLS_REPO_TOKEN` must still be set, since the script passes it to grcov for its `coveralls+` output,
+but the script then deletes the `repo_token` that grcov writes into `target/coverage/coveralls.json`,
+so that a job storing the report as an artifact does not publish the token:
+the upload takes it from `coveralls -t` or from `COVERALLS_REPO_TOKEN`.
+The grcov command printed in the log shows `$COVERALLS_REPO_TOKEN`, which bash expands only when it runs the command.
 
 Files are edited on Windows and may contain CRLF line endings.
 Images ≥ 1.96 run `no-crlf -r` on `bin/` at build time and make the scripts executable,
@@ -90,3 +97,5 @@ To check an image, run the same commands in a container started with `--network 
 (fetch the dependencies first, then `docker network disconnect bridge <container>`),
 with a dummy token, and add `-z` (`--no-send`) and `-O <file>` to `coveralls` to get the payload without sending it.
 `coveralls` 0.1.x (legacy images) ignores `-O`: check the configuration it prints instead.
+Check also that `jq .repo_token target/coverage/coveralls.json` prints `null`,
+and that the log of `coverage.sh` shows `--token $COVERALLS_REPO_TOKEN`, never the dummy token.
