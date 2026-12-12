@@ -13,10 +13,12 @@ FROM rust:1.96.0-bookworm
 
 # Recreate the "circleci" environment provided by the cimg/rust images (circleci user + sudo, toolbox, PATH)
 # on top of the official Rust base image, which does not ship the vulnerable container tools.
+# Upgrade its packages to the security fixes published since it was built. Unlike cimg, leave git-lfs out:
+# Debian builds it with Go 1.19, whose standard library brought all the critical vulnerabilities of these images.
 RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
         sudo \
-        git-lfs \
         jq \
         zip \
         cmake \

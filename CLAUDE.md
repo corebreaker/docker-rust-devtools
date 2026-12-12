@@ -57,6 +57,8 @@ Multi-stage build:
    and the toolchain moved into `~/.cargo` and `~/.rustup` (required for the CircleCI cache of `~/.cargo`).
    The `PATH` is also re-exported through `/etc/profile.d/50-rust-devtools.sh`,
    because Debian resets it in login shells.
+   Its packages are upgraded (`apt-get upgrade`) to the Debian security fixes available at build time;
+   an image only gets newer fixes when its folder changes, since only changed folders are rebuilt.
 
 Constraints:
 
@@ -64,6 +66,10 @@ Constraints:
   otherwise the binaries built in the `build` stage fail at runtime on a GLIBC mismatch.
 - `cargo install --locked` is required for the 1.78–1.80 images
   (grcov pinned to 0.8.20, which locks `time 0.3.36`; without it, error E0282 on Rust ≥ 1.80).
+- Do not install `git-lfs`, although `cimg` ships it: Debian's package is built with Go 1.19,
+  whose standard library brought all the critical vulnerabilities reported by Docker Scout.
+  None of the projects using these images stores files with Git LFS,
+  and a project that does can install it in its own job (the checkout otherwise leaves pointer files).
 
 ## Two generations of coverage script (`bin/coverage.sh`)
 
